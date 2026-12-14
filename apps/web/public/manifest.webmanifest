@@ -1,0 +1,11 @@
+{
+  "name": "Academia",
+  "short_name": "Academia",
+  "description": "Treinos, progressão de carga e evolução.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#0f1412",
+  "theme_color": "#0f1412",
+  "lang": "pt-BR",
+  "icons": [{ "src": "/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }]
+}
