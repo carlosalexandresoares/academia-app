@@ -38,6 +38,20 @@ app.post('/api/auth/entrar', limitarTentativas, rota(async (req, res) => {
 
 app.use('/api', exigirLogin);
 
+/** Token válido de uma conta excluída não serve mais. Cache curto para não consultar o banco a cada pedido. */
+const contasOk = new Map<string, number>();
+app.use('/api', (_req: Request, res: Response, next: NextFunction) => {
+  const id = uid(res);
+  if ((contasOk.get(id) ?? 0) > Date.now()) return next();
+  db.query('SELECT 1 FROM usuarios WHERE id = $1', [id])
+    .then(([u]) => {
+      if (!u) return next(new ErroHttp(401, 'Conta não encontrada. Entre de novo.'));
+      contasOk.set(id, Date.now() + 5 * 60_000);
+      next();
+    })
+    .catch(next);
+});
+
 app.get('/api/auth/eu', rota(async (_req, res) => {
   const [u] = await db.query('SELECT id, email, nome FROM usuarios WHERE id = $1', [uid(res)]);
   if (!u) throw new ErroHttp(401, 'Conta não encontrada.');
@@ -52,6 +66,7 @@ app.post('/api/auth/senha', rota(async (req, res) => {
 app.delete('/api/auth/conta', rota(async (req, res) => {
   await entrar(db, String((await db.query<{ email: string }>('SELECT email FROM usuarios WHERE id = $1', [uid(res)]))[0]?.email), req.body?.senha);
   await db.query('DELETE FROM usuarios WHERE id = $1', [uid(res)]);
+  contasOk.delete(uid(res));
   res.json({ ok: true });
 }));
 
